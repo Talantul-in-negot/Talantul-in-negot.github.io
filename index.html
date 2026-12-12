@@ -34,6 +34,11 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
 .prog .bara{height:6px;border-radius:3px;background:#e6ecfb;margin-top:5px;overflow:hidden}
 .prog .bara i{display:block;height:100%;background:linear-gradient(90deg,#5b8def,#8a63e8);border-radius:3px}
 .prog small{color:#7a84a6}
+.rbtn{margin-top:14px;font:inherit;font-weight:700;color:#2a3a66;background:#fff;border:2px solid #d5def5;border-radius:12px;padding:9px 14px;cursor:pointer}
+.raport{margin-top:12px}.raport[hidden]{display:none}
+.raport pre{white-space:pre-wrap;font:inherit;font-size:.92rem;line-height:1.5;background:#fff;border:2px solid #e6ecfb;border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.raport .racts{display:flex;gap:8px;flex-wrap:wrap}
+@media print{body *{visibility:hidden}.raport,.raport *{visibility:visible}.raport{position:absolute;left:0;top:0;width:100%;margin:0}.raport pre{border:0}.raport .racts{display:none}}
 </style>
 </head>
 <body>
@@ -72,22 +77,24 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
   function zi(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function pad(s) { var m = /^(\d+)-(\d+)-(\d+)$/.exec(s || ''); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : ''; }
   function stare(cheie) {
-    if (cheie !== 'engleza') { var s = ld(cheie); return s && s.xp > 0 ? { xp: s.xp | 0, insigne: Object.keys(s.insigne || {}).length, serie: (s.zile || {}).serie | 0, ultima: (s.zile || {}).ultima || '', niv: null } : null; }
+    if (cheie !== 'engleza') { var s = ld(cheie); return s && s.xp > 0 ? { xp: s.xp | 0, insigne: Object.keys(s.insigne || {}).length, serie: (s.zile || {}).serie | 0, max: (s.zile || {}).max | 0, ok: s.ok | 0, ultima: (s.zile || {}).ultima || '', niv: null } : null; }
     var cur = ld('cur'); if (!cur) return null;
     var x = ld('xp_' + cur);
     if (!x) { var p = ld('prof_' + cur); if (!p) return null; x = { xp: p.xp, insigne: (p.badges || []).reduce(function (o, k) { o[k] = 1; return o; }, {}), zile: { serie: p.ds, ultima: pad(p.last) } }; }
-    return x.xp > 0 ? { xp: x.xp | 0, insigne: Object.keys(x.insigne || {}).length, serie: (x.zile || {}).serie | 0, ultima: (x.zile || {}).ultima || '', niv: ENG, elev: cur } : null;
+    var pr = ld('prof_' + cur) || {}, cs = pr.cs || {}, tn = 0, tk = 0; Object.keys(cs).forEach(function (k) { tn += (cs[k] || {}).n | 0; tk += (cs[k] || {}).k | 0; });
+    return x.xp > 0 ? { xp: x.xp | 0, insigne: Object.keys(x.insigne || {}).length, serie: (x.zile || {}).serie | 0, max: (x.zile || {}).max | 0, ok: x.ok | 0, ultima: (x.zile || {}).ultima || '', niv: ENG, elev: cur, tn: tn, tk: tk, min: Math.round((pr.sec | 0) / 60) } : null;
   }
   function nivel(xp, praguri) { var i = 0; praguri.forEach(function (p, j) { if (xp >= p[0]) i = j; }); var de = praguri[i][0], pana = praguri[i + 1] ? praguri[i + 1][0] : null; return { nume: praguri[i][1], pct: pana ? Math.round(100 * (xp - de) / (pana - de)) : 100 }; }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function cand(z) { var azi = zi(new Date()), ieri = zi(new Date(Date.now() - 864e5)); return z === azi ? 'azi' : z === ieri ? 'ieri' : z ? new Date(z + 'T12:00:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) : '–'; }
   var comun = (window.Recompense && window.Recompense.NIVELURI) || null, azi = zi(new Date()), ieri = zi(new Date(Date.now() - 864e5));
-  var xpTotal = 0, insTotal = 0, ultima = '', cate = 0;
+  var xpTotal = 0, insTotal = 0, ultima = '', cate = 0, rapoarte = [];
   [].forEach.call(document.querySelectorAll('a.card[data-xp]'), function (card) {
     var s; try { s = stare(card.getAttribute('data-xp')); } catch (e) { s = null; } if (!s) return;
     var praguri = s.niv || comun; cate++; xpTotal += s.xp; insTotal += s.insigne; if (s.ultima > ultima) ultima = s.ultima;
     var p = el('div', 'prog on'), l = el('div', 'lin');
     var n = praguri ? nivel(s.xp, praguri) : null;
+    rapoarte.push({ nume: (card.querySelector('.t') || {}).textContent || '', s: s, n: n });
     l.append(el('span', 'nv', n ? '⭐ ' + n.nume : '⭐'), el('span', '', s.xp.toLocaleString('ro-RO') + ' XP'));
     p.append(l);
     if (n) { var b = el('div', 'bara'), i = el('i'); i.style.width = n.pct + '%'; b.append(i); p.append(b); }
@@ -104,7 +111,31 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
   c(String(insTotal), insTotal === 1 ? 'insignă' : 'insigne');
   c(String(cate), cate === 1 ? 'materie începută' : 'materii începute');
   c(cand(ultima), 'ultima zi de lucru');
-  t.append(r); t.classList.add('on');
+  t.append(r);
+  // raportul pentru părinți: text simplu, din aceleași date, de copiat sau tipărit
+  function raport() {
+    var L = ['Raport de învățare – ' + new Date().toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })];
+    var elev = rapoarte.map(function (x) { return x.s.elev; }).filter(Boolean)[0]; if (elev) L.push('Elev: ' + elev);
+    L.push('În total: ' + xpTotal.toLocaleString('ro-RO') + ' XP, ' + insTotal + (insTotal === 1 ? ' insignă' : ' insigne') + ', ' + cate + (cate === 1 ? ' materie începută' : ' materii începute') + ', ultima zi de lucru: ' + cand(ultima) + '.');
+    rapoarte.forEach(function (x) {
+      var s = x.s, activ = s.serie > 0 && (s.ultima === azi || s.ultima === ieri);
+      L.push('', x.nume);
+      L.push('  Nivel: ' + (x.n ? x.n.nume + ' · ' : '') + s.xp.toLocaleString('ro-RO') + ' XP');
+      L.push('  Răspunsuri corecte: ' + s.ok + ' · Insigne: ' + s.insigne);
+      L.push('  Zile la rând: ' + (activ ? s.serie : 0) + (s.max ? ' (cea mai lungă serie: ' + s.max + ')' : '') + ' · Ultima zi: ' + cand(s.ultima));
+      if (s.tn) L.push('  Întrebări: ' + s.tn + ', corecte: ' + Math.round(100 * s.tk / s.tn) + '%' + (s.min ? ', timp aproximativ: ' + s.min + ' min' : ''));
+    });
+    L.push('', 'Date salvate pe acest dispozitiv, în browser.');
+    return L.join('\n');
+  }
+  var rb = el('button', 'rbtn', '📄 Raport pentru părinți'), box = el('div', 'raport'), pre = el('pre'), acts = el('div', 'racts');
+  rb.type = 'button'; rb.setAttribute('aria-expanded', 'false'); box.hidden = true;
+  var cp = el('button', 'rbtn', 'Copiază'), pt = el('button', 'rbtn', 'Tipărește'); cp.type = pt.type = 'button';
+  rb.onclick = function () { if (box.hidden) pre.textContent = raport(); box.hidden = !box.hidden; rb.setAttribute('aria-expanded', String(!box.hidden)); };
+  cp.onclick = function () { var x = pre.textContent; (navigator.clipboard ? navigator.clipboard.writeText(x) : Promise.reject()).then(function () { cp.textContent = 'Copiat ✓'; }, function () { var g = document.createRange(); g.selectNodeContents(pre); var q = getSelection(); q.removeAllRanges(); q.addRange(g); cp.textContent = 'Selectat: apasă Ctrl+C'; }); };
+  pt.onclick = function () { try { window.print(); } catch (e) {} };
+  acts.append(cp, pt); box.append(pre, acts); t.append(rb, box);
+  t.classList.add('on');
 })();
 </script>
 </body>

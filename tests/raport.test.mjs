@@ -1,0 +1,84 @@
+// Teste pentru panoul „Progresul tău” și raportul pentru părinți din pagina principală.
+// Rulare: node --test tests/raport.test.mjs   (cere depozitul `shared` alături și `npm install` făcut în el)
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { deschide } from '../../shared/tests/pagina.mjs';
+
+const HTML = path.resolve(import.meta.dirname, '../index.html');
+const azi = new Date(), z = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const AZI = z(azi), IERI = z(new Date(Date.now() - 864e5)), VECHI = '2020-01-05';
+const pagina = stocare => { const p = deschide(HTML, { stocare }); after(() => p.w.close()); return p; };
+const raport = p => {
+  const b = p.d.querySelector('.rbtn');
+  b.click();
+  return p.d.querySelector('.raport pre').textContent;
+};
+const STARE = {
+  'verbul-xp': { xp: 640, ok: 80, insigne: { verb: AZI, zile3: AZI }, zile: { ultima: AZI, serie: 3, max: 5 } },
+  'mat6-xp': { xp: 95, ok: 12, insigne: {}, zile: { ultima: VECHI, serie: 2, max: 2 } },
+  players: ['Ana'], cur: '"Ana"',
+  xp_Ana: { xp: 300, ok: 40, insigne: { first: AZI }, zile: { ultima: IERI, serie: 4, max: 4 } },
+  prof_Ana: { xp: 300, cs: { be: { n: 10, k: 9 }, irr: { n: 30, k: 21 } }, sec: 1500, badges: ['first'] },
+};
+
+test('raportul se deschide și se închide, cu butonul legat de starea lui', () => {
+  const p = pagina(STARE);
+  const b = p.d.querySelector('.rbtn'), box = p.d.querySelector('.raport');
+  assert.equal(box.hidden, true);
+  b.click();
+  assert.equal(box.hidden, false);
+  assert.equal(b.getAttribute('aria-expanded'), 'true');
+  b.click();
+  assert.equal(box.hidden, true);
+  assert.deepEqual(p.erori, []);
+});
+
+test('raportul arată totalul și fiecare materie începută, cu nivel, XP, corecte, insigne și serie', () => {
+  const t = raport(pagina(STARE));
+  assert.match(t, /^Raport de învățare – /);
+  assert.match(t, /Elev: Ana/);
+  assert.match(t, /În total: 1\.035 XP, 3 insigne, 3 materii începute/);
+  assert.match(t, /Română – Verbul\n  Nivel: .* · 640 XP\n  Răspunsuri corecte: 80 · Insigne: 2\n  Zile la rând: 3 \(cea mai lungă serie: 5\) · Ultima zi: azi/);
+  assert.match(t, /Engleză – Past Simple\n  Nivel: Detectiv de verbe · 300 XP/);
+  assert.match(t, /Întrebări: 40, corecte: 75%, timp aproximativ: 25 min/);
+});
+
+test('seria care s-a întrerupt apare ca 0, dar cea mai lungă se păstrează', () => {
+  const t = raport(pagina(STARE));
+  assert.match(t, /Matematică\n  Nivel: .*95 XP\n  Răspunsuri corecte: 12 · Insigne: 0\n  Zile la rând: 0 \(cea mai lungă serie: 2\)/);
+});
+
+test('materiile fără progres nu apar în raport', () => {
+  const t = raport(pagina({ 'mat6-xp': { xp: 50, ok: 5, insigne: {}, zile: { ultima: AZI, serie: 1, max: 1 } } }));
+  assert.match(t, /1 materie începută/);
+  assert.match(t, /Matematică/);
+  assert.doesNotMatch(t, /Verbul|Engleză|Limba română/);
+  assert.doesNotMatch(t, /Elev:/);
+});
+
+test('fără niciun progres, panoul și raportul nu apar', () => {
+  const p = pagina({});
+  assert.equal(p.d.querySelector('.rbtn'), null);
+  assert.equal(p.d.getElementById('total').classList.contains('on'), false);
+});
+
+test('date stricate nu strică pagina, iar profilul vechi al englezei se citește tot', () => {
+  const p = pagina({ 'verbul-xp': '{rupt', 'mat6-xp': 'x', players: ['Ben'], cur: '"Ben"', prof_Ben: { xp: 120, ok: 15, badges: ['first'], last: IERI.replace(/-0/g, '-'), ds: 2, cs: { be: { n: 4, k: 4 } }, sec: 90 } });
+  const t = raport(p);
+  assert.match(t, /Elev: Ben/);
+  assert.match(t, /120 XP/);
+  assert.match(t, /Întrebări: 4, corecte: 100%, timp aproximativ: 2 min/);
+  assert.deepEqual(p.erori, []);
+});
+
+test('copierea: textul raportului ajunge în clipboard', async () => {
+  const p = pagina(STARE);
+  let copiat = '';
+  Object.defineProperty(p.w.navigator, 'clipboard', { value: { writeText: async x => { copiat = x; } }, configurable: true });
+  const t = raport(p);
+  [...p.d.querySelectorAll('.raport .rbtn')].find(b => b.textContent === 'Copiază').click();
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(copiat, t);
+  assert.equal([...p.d.querySelectorAll('.raport .rbtn')][0].textContent, 'Copiat ✓');
+});
