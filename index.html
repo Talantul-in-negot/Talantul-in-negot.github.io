@@ -66,13 +66,13 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
 
   <footer>Aplicațiile de mai sus rămân la adresele lor obișnuite; poți salva oricare ca semn de carte.</footer>
 </div>
-<script src="https://talantul-in-negot.github.io/shared/recompense.v1.js?v=2"></script>
+<script src="https://talantul-in-negot.github.io/shared/recompense.v1.js?v=3"></script>
 <script>
 /* Progresul din aplicații: pagina doar CITEȘTE ce au salvat ele în localStorage (același site), nu scrie nimic.
    romana, matematica și ro: starea motorului comun (rom6-xp, mat6-xp, verbul-xp).
    engleza: starea elevului curent, xp_<elev>; înainte de prima deschidere după trecerea pe motor, profilul vechi prof_<elev>. */
 (function () {
-  var ENG = [[0, 'Începător'], [100, 'Explorator'], [250, 'Detectiv de verbe'], [450, 'Scriitor de propoziții'], [700, 'Expert Past Simple'], [1000, 'Maestru'], [1400, 'Legendă']];
+  var ENG = (window.Recompense && window.Recompense.NIVELURI_APP || {}).engleza || null; // pragurile englezei vin din shared
   function ld(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function zi(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function pad(s) { var m = /^(\d+)-(\d+)-(\d+)$/.exec(s || ''); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : ''; }
