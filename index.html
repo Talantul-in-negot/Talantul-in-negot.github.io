@@ -20,6 +20,20 @@ a.card:hover,a.card:focus-visible{transform:translateY(-2px);box-shadow:0 6px 16
 .t{font-weight:700;margin:8px 0 2px}
 .d{font-size:.9rem;color:#5a6488}
 footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
+.total{display:none;margin:0 0 8px;padding:14px 16px;background:#fff;border:1px solid #dbe3f7;border-radius:16px;box-shadow:0 2px 8px rgba(40,60,120,.07)}
+.total.on{display:block}
+.total h2{margin:0 0 8px;font-size:1.05rem}
+.total .row{display:flex;flex-wrap:wrap;gap:8px 22px}
+.total .row div{display:flex;flex-direction:column;min-width:96px}
+.total b{font-size:1.35rem;color:#2a3a66;line-height:1.2}
+.total small{color:#5a6488}
+.prog{display:none;margin-top:10px;font-size:.85rem;color:#2a3a66}
+.prog.on{display:block}
+.prog .lin{display:flex;justify-content:space-between;gap:8px}
+.prog .nv{font-weight:700}
+.prog .bara{height:6px;border-radius:3px;background:#e6ecfb;margin-top:5px;overflow:hidden}
+.prog .bara i{display:block;height:100%;background:linear-gradient(90deg,#5b8def,#8a63e8);border-radius:3px}
+.prog small{color:#7a84a6}
 </style>
 </head>
 <body>
@@ -27,12 +41,14 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
   <h1>🎓 Talantul în negot</h1>
   <p class="sub">Alege clasa și materia, apoi exersează.</p>
 
+  <section class="total" id="total" aria-label="Progresul tău"></section>
+
   <h2>Clasa a VI-a</h2>
   <div class="grid">
-    <a class="card" href="romana/"><div class="ico">📘</div><div class="t">Limba română</div><div class="d">Lecții, exerciții și teste</div></a>
-    <a class="card" href="ro/"><div class="ico">✏️</div><div class="t">Română – Verbul</div><div class="d">Pregătire pentru test: moduri, timpuri, predicat, complemente</div></a>
-    <a class="card" href="matematica/"><div class="ico">➗</div><div class="t">Matematică</div><div class="d">Lecții și exerciții</div></a>
-    <a class="card" href="engleza/"><div class="ico">🇬🇧</div><div class="t">Engleză – Past Simple</div><div class="d">Exersare</div></a>
+    <a class="card" href="romana/" data-xp="rom6-xp"><div class="ico">📘</div><div class="t">Limba română</div><div class="d">Lecții, exerciții și teste</div></a>
+    <a class="card" href="ro/" data-xp="verbul-xp"><div class="ico">✏️</div><div class="t">Română – Verbul</div><div class="d">Pregătire pentru test: moduri, timpuri, predicat, complemente</div></a>
+    <a class="card" href="matematica/" data-xp="mat6-xp"><div class="ico">➗</div><div class="t">Matematică</div><div class="d">Lecții și exerciții</div></a>
+    <a class="card" href="engleza/" data-xp="engleza"><div class="ico">🇬🇧</div><div class="t">Engleză – Past Simple</div><div class="d">Exersare</div></a>
     <a class="card" href="germana/"><div class="ico">🇩🇪</div><div class="t">Germană – Lexi Path</div><div class="d">Vocabular pas cu pas</div></a>
   </div>
 
@@ -45,5 +61,51 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
 
   <footer>Aplicațiile de mai sus rămân la adresele lor obișnuite; poți salva oricare ca semn de carte.</footer>
 </div>
+<script src="https://talantul-in-negot.github.io/shared/recompense.v1.js?v=2"></script>
+<script>
+/* Progresul din aplicații: pagina doar CITEȘTE ce au salvat ele în localStorage (același site), nu scrie nimic.
+   romana, matematica și ro: starea motorului comun (rom6-xp, mat6-xp, verbul-xp).
+   engleza: starea elevului curent, xp_<elev>; înainte de prima deschidere după trecerea pe motor, profilul vechi prof_<elev>. */
+(function () {
+  var ENG = [[0, 'Începător'], [100, 'Explorator'], [250, 'Detectiv de verbe'], [450, 'Scriitor de propoziții'], [700, 'Expert Past Simple'], [1000, 'Maestru'], [1400, 'Legendă']];
+  function ld(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function zi(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function pad(s) { var m = /^(\d+)-(\d+)-(\d+)$/.exec(s || ''); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : ''; }
+  function stare(cheie) {
+    if (cheie !== 'engleza') { var s = ld(cheie); return s && s.xp > 0 ? { xp: s.xp | 0, insigne: Object.keys(s.insigne || {}).length, serie: (s.zile || {}).serie | 0, ultima: (s.zile || {}).ultima || '', niv: null } : null; }
+    var cur = ld('cur'); if (!cur) return null;
+    var x = ld('xp_' + cur);
+    if (!x) { var p = ld('prof_' + cur); if (!p) return null; x = { xp: p.xp, insigne: (p.badges || []).reduce(function (o, k) { o[k] = 1; return o; }, {}), zile: { serie: p.ds, ultima: pad(p.last) } }; }
+    return x.xp > 0 ? { xp: x.xp | 0, insigne: Object.keys(x.insigne || {}).length, serie: (x.zile || {}).serie | 0, ultima: (x.zile || {}).ultima || '', niv: ENG, elev: cur } : null;
+  }
+  function nivel(xp, praguri) { var i = 0; praguri.forEach(function (p, j) { if (xp >= p[0]) i = j; }); var de = praguri[i][0], pana = praguri[i + 1] ? praguri[i + 1][0] : null; return { nume: praguri[i][1], pct: pana ? Math.round(100 * (xp - de) / (pana - de)) : 100 }; }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function cand(z) { var azi = zi(new Date()), ieri = zi(new Date(Date.now() - 864e5)); return z === azi ? 'azi' : z === ieri ? 'ieri' : z ? new Date(z + 'T12:00:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) : '–'; }
+  var comun = (window.Recompense && window.Recompense.NIVELURI) || null, azi = zi(new Date()), ieri = zi(new Date(Date.now() - 864e5));
+  var xpTotal = 0, insTotal = 0, ultima = '', cate = 0;
+  [].forEach.call(document.querySelectorAll('a.card[data-xp]'), function (card) {
+    var s; try { s = stare(card.getAttribute('data-xp')); } catch (e) { s = null; } if (!s) return;
+    var praguri = s.niv || comun; cate++; xpTotal += s.xp; insTotal += s.insigne; if (s.ultima > ultima) ultima = s.ultima;
+    var p = el('div', 'prog on'), l = el('div', 'lin');
+    var n = praguri ? nivel(s.xp, praguri) : null;
+    l.append(el('span', 'nv', n ? '⭐ ' + n.nume : '⭐'), el('span', '', s.xp.toLocaleString('ro-RO') + ' XP'));
+    p.append(l);
+    if (n) { var b = el('div', 'bara'), i = el('i'); i.style.width = n.pct + '%'; b.append(i); p.append(b); }
+    var activ = s.serie > 0 && (s.ultima === azi || s.ultima === ieri);
+    var sub = [activ ? '🔥 ' + s.serie + (s.serie === 1 ? ' zi la rând' : ' zile la rând') : '', s.insigne ? '🏅 ' + s.insigne + (s.insigne === 1 ? ' insignă' : ' insigne') : '', s.elev ? 'elev: ' + s.elev : ''].filter(Boolean).join(' · ');
+    if (sub) p.append(el('small', '', sub));
+    card.append(p);
+  });
+  if (!cate) return;
+  var t = document.getElementById('total'), r = el('div', 'row');
+  function c(v, e) { var d = el('div'); d.append(el('b', '', v), el('small', '', e)); r.append(d); }
+  t.append(el('h2', '', 'Progresul tău'));
+  c(xpTotal.toLocaleString('ro-RO'), 'XP în total');
+  c(String(insTotal), insTotal === 1 ? 'insignă' : 'insigne');
+  c(String(cate), cate === 1 ? 'materie începută' : 'materii începute');
+  c(cand(ultima), 'ultima zi de lucru');
+  t.append(r); t.classList.add('on');
+})();
+</script>
 </body>
 </html>
