@@ -91,6 +91,7 @@ test('robotelul trimite la aplicația potrivită', () => {
     assert.equal(spune(p, q).querySelector('a')?.getAttribute('href'), 'https://talantul-in-negot.github.io/' + app + '/', q);
   assert.match(spune(p, 'Raport pentru părinți').textContent, /Progresul tău/);
   assert.match(spune(p, 'blorg').textContent, /Nu știu în ce aplicație/);
+  assert.match(spune(p, 'ce poți face?').textContent, /îți spun în ce aplicație înveți un lucru/);
   assert.deepEqual(p.erori, []);
 });
 
