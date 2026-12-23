@@ -82,3 +82,23 @@ test('copierea: textul raportului ajunge în clipboard', async () => {
   assert.equal(copiat, t);
   assert.equal([...p.d.querySelectorAll('.raport .rbtn')][0].textContent, 'Copiat ✓');
 });
+
+// ---------- robotelul de pe pagina principală ----------
+const spune = (p, q) => { p.w.Robotel.ask(q); return p.d.querySelector('[data-rb="raspuns"]'); };
+test('robotelul trimite la aplicația potrivită', () => {
+  const p = pagina({});
+  for (const [q, app] of [['Unde învăț procente?', 'matematica'], ['Substantivul', 'romana'], ['Ce este viteza?', 'fizica'], ['vreau la engleză', 'engleza']])
+    assert.equal(spune(p, q).querySelector('a')?.getAttribute('href'), 'https://talantul-in-negot.github.io/' + app + '/', q);
+  assert.match(spune(p, 'Raport pentru părinți').textContent, /Progresul tău/);
+  assert.match(spune(p, 'blorg').textContent, /Nu știu în ce aplicație/);
+  assert.deepEqual(p.erori, []);
+});
+
+test('„Ce fac acum?” pe pagina principală: greșelile de repetat din toate aplicațiile, de repetat pe loc', () => {
+  const stat = (e, n) => ({ e, p: AZI, n, ok: 0, s: { X: [n, 0] }, z: { [AZI]: [n, 0] }, g: Array.from({ length: n }, (_, i) => ({ k: 'k' + i, q: 'Întrebarea ' + i, c: 'da', a: 'nu', s: 'X', n: 1, t: 1, d: 1 })) });
+  const p = pagina({ 'stat:ro': stat('Verbul', 2), 'stat:fizica': stat('Fizică', 3) });
+  assert.match(spune(p, 'Ce fac acum?').textContent, /Fizică: ai 3 greșeli.*Sau:.*Verbul: ai 2 greșeli/);
+  [...p.d.querySelectorAll('[data-rb="raspuns"] button')].find(b => /Repetă/.test(b.textContent)).click();
+  assert.match(p.d.querySelector('.st-corp').textContent, /Reluare · 1 din 3/);
+  assert.deepEqual(p.erori, []);
+});

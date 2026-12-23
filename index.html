@@ -140,5 +140,27 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
   t.classList.add('on');
 })();
 </script>
+<script src="https://talantul-in-negot.github.io/shared/statistici.v1.js?v=14"></script>
+<script src="https://talantul-in-negot.github.io/shared/robotel.v2.js?v=22"></script>
+<script>
+/* Robotelul pe pagina principală: trimite la aplicația potrivită și spune ce e de repetat azi, din statisticile
+   tuturor aplicațiilor. Fără el (fără internet), pagina merge la fel. */
+if (window.Robotel) Robotel.init({
+  app: 'start',
+  subtitlu: 'Îți arăt unde înveți fiecare lucru și ce ai de repetat.',
+  salut: 'Salut! Scrie ce vrei să înveți, de exemplu „procente” sau „substantiv”, și îți arăt unde găsești.',
+  placeholder: 'Ce vrei să înveți?',
+  nota: 'Nu e inteligență artificială. Răspunsurile la lecții sunt în fiecare aplicație.',
+  negasit: 'Nu știu în ce aplicație e asta. Încearcă un singur termen, de exemplu „fracții”, „verb” sau „viteză”.',
+  pot: 'îți spun în ce aplicație înveți un lucru',
+  sugestii: ['Unde învăț procente?', 'Substantivul', 'Ce este viteza?', 'Raport pentru părinți'],
+  faq: [[/raport|parint/, 'raport', 'Butonul „📄 Raport pentru părinți” e în cardul „Progresul tău”, sus pe pagină. Apare după ce ai lucrat în cel puțin o aplicație.']],
+  pasi: function () {
+    var S = window.Statistici; if (!S) return [];
+    var l = S.aplicatii().map(function (a) { return { a: a, k: S.rezumat(a.app).scadente.length }; }).filter(function (x) { return x.k; }).sort(function (x, y) { return y.k - x.k; });
+    return l.slice(0, 2).map(function (x) { return { rang: 2, text: x.a.e + ': ai ' + S.plural(x.k, 'greșeală de repetat', 'greșeli de repetat') + ' azi.', buton: '🔁 Repetă greșelile', mergi: function () { S.deschide({ app: x.a.app, reia: true }); } }; });
+  }
+});
+</script>
 </body>
 </html>
