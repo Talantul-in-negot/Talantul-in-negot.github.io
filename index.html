@@ -140,9 +140,9 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
   t.classList.add('on');
 })();
 </script>
-<script src="https://talantul-in-negot.github.io/shared/statistici.v1.js?v=15"></script>
-<script src="https://talantul-in-negot.github.io/shared/antrenor.v1.js?v=2"></script>
-<script src="https://talantul-in-negot.github.io/shared/robotel.v2.js?v=25"></script>
+<script src="https://talantul-in-negot.github.io/shared/statistici.v1.js?v=16"></script>
+<script src="https://talantul-in-negot.github.io/shared/antrenor.v1.js?v=3"></script>
+<script src="https://talantul-in-negot.github.io/shared/robotel.v2.js?v=26"></script>
 <script>
 /* Rezumatul săptămânii, pentru părinți: la ce s-a lucrat în ultimele 7 zile și unde sunt greșelile, din statisticile
    tuturor aplicațiilor. Text simplu, de copiat, trimis sau tipărit; nimic nu pleacă singur din browser. */
@@ -155,7 +155,7 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
   var b = el('button', 'rbtn', '🗓️ Rezumatul săptămânii'), box = el('div', 'raport'), pre = el('pre'), acts = el('div', 'racts');
   b.type = 'button'; b.id = 'saptamana'; b.setAttribute('aria-expanded', 'false'); box.hidden = true;
   b.onclick = function () {
-    if (box.hidden) pre.textContent = S.textSaptamana(new Date(), { elev: elev(), planuri: window.Antrenor ? Antrenor.planuri() : [] });
+    if (box.hidden) pre.textContent = S.textSaptamana(new Date(), { elev: elev(), planuri: window.Antrenor ? Antrenor.planuri(null, true) : [] });
     box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden));
   };
   function buton(txt, f) { var x = el('button', 'rbtn', txt); x.type = 'button'; x.onclick = function () { f(x); }; acts.append(x); }
