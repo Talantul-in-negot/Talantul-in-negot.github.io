@@ -140,9 +140,33 @@ footer{margin-top:36px;font-size:.85rem;color:#7a84a6}
   t.classList.add('on');
 })();
 </script>
-<script src="https://talantul-in-negot.github.io/shared/statistici.v1.js?v=14"></script>
-<script src="https://talantul-in-negot.github.io/shared/robotel.v2.js?v=22"></script>
+<script src="https://talantul-in-negot.github.io/shared/statistici.v1.js?v=15"></script>
+<script src="https://talantul-in-negot.github.io/shared/antrenor.v1.js?v=1"></script>
+<script src="https://talantul-in-negot.github.io/shared/robotel.v2.js?v=24"></script>
 <script>
+/* Rezumatul săptămânii, pentru părinți: la ce s-a lucrat în ultimele 7 zile și unde sunt greșelile, din statisticile
+   tuturor aplicațiilor. Text simplu, de copiat, trimis sau tipărit; nimic nu pleacă singur din browser. */
+(function () {
+  var S = window.Statistici, t = document.getElementById('total');
+  if (!S || !S.textSaptamana || !t || !S.aplicatii().length) return;
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function elev() { try { var n = localStorage.getItem('stat:engleza') ? JSON.parse(localStorage.getItem('cur')) : null; return n === 'Elev' ? null : n; } catch (e) { return null; } } // „Elev” e numele pus de aplicație, nu al copilului
+  if (!t.firstChild) t.append(el('h2', '', 'Progresul tău')); // doar aplicații fără puncte (germana, interviu)
+  var b = el('button', 'rbtn', '🗓️ Rezumatul săptămânii'), box = el('div', 'raport'), pre = el('pre'), acts = el('div', 'racts');
+  b.type = 'button'; b.id = 'saptamana'; b.setAttribute('aria-expanded', 'false'); box.hidden = true;
+  b.onclick = function () {
+    if (box.hidden) pre.textContent = S.textSaptamana(new Date(), { elev: elev(), planuri: window.Antrenor ? Antrenor.planuri() : [] });
+    box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden));
+  };
+  function buton(txt, f) { var x = el('button', 'rbtn', txt); x.type = 'button'; x.onclick = function () { f(x); }; acts.append(x); }
+  if (navigator.share) buton('Trimite', function () { navigator.share({ title: 'Rezumatul săptămânii', text: pre.textContent }).catch(function () { /* închis fără trimitere */ }); });
+  buton('Copiază', function (x) { (navigator.clipboard ? navigator.clipboard.writeText(pre.textContent) : Promise.reject()).then(function () { x.textContent = 'Copiat ✓'; }, function () { var g = document.createRange(); g.selectNodeContents(pre); var q = getSelection(); q.removeAllRanges(); q.addRange(g); x.textContent = 'Selectat: apasă Ctrl+C'; }); });
+  buton('Tipărește', function () { // doar rezumatul, nu și raportul deschis alături
+    [].forEach.call(document.querySelectorAll('.raport'), function (r) { if (r !== box) r.hidden = true; });
+    try { window.print(); } catch (e) { /* fără imprimantă */ }
+  });
+  box.append(pre, acts); t.append(b, box); t.classList.add('on');
+})();
 /* Robotelul pe pagina principală: trimite la aplicația potrivită și spune ce e de repetat azi, din statisticile
    tuturor aplicațiilor. Fără el (fără internet), pagina merge la fel. */
 if (window.Robotel) Robotel.init({
@@ -153,12 +177,18 @@ if (window.Robotel) Robotel.init({
   nota: 'Nu e inteligență artificială. Răspunsurile la lecții sunt în fiecare aplicație.',
   negasit: 'Nu știu în ce aplicație e asta. Încearcă un singur termen, de exemplu „fracții”, „verb” sau „viteză”.',
   pot: 'îți spun în ce aplicație înveți un lucru',
-  sugestii: ['Unde învăț procente?', 'Substantivul', 'Ce este viteza?', 'Raport pentru părinți'],
-  faq: [[/raport|parint/, 'raport', 'Butonul „📄 Raport pentru părinți” e în cardul „Progresul tău”, sus pe pagină. Apare după ce ai lucrat în cel puțin o aplicație.']],
+  sugestii: ['Unde învăț procente?', 'Substantivul', 'Ce este viteza?', 'Rezumatul săptămânii'],
+  faq: [[/rezumat|saptaman/, 'raport', 'Butonul „🗓️ Rezumatul săptămânii” e în cardul „Progresul tău”, sus pe pagină: la ce s-a lucrat în ultimele 7 zile, unde sunt greșelile și ce teste urmează. Apare după primele exerciții.'],
+    [/raport|parint/, 'raport', 'Butonul „📄 Raport pentru părinți” e în cardul „Progresul tău”, sus pe pagină. Apare după ce ai lucrat în cel puțin o aplicație.']],
   pasi: function () {
     var S = window.Statistici; if (!S) return [];
     var l = S.aplicatii().map(function (a) { return { a: a, k: S.rezumat(a.app).scadente.length }; }).filter(function (x) { return x.k; }).sort(function (x, y) { return y.k - x.k; });
-    return l.slice(0, 2).map(function (x) { return { rang: 2, text: x.a.e + ': ai ' + S.plural(x.k, 'greșeală de repetat', 'greșeli de repetat') + ' azi.', buton: '🔁 Repetă greșelile', mergi: function () { S.deschide({ app: x.a.app, reia: true }); } }; });
+    // testul apropiat trece înaintea greșelilor
+    var pl = (window.Antrenor ? Antrenor.planuri() : []).slice(0, 1).map(function (p) {
+      var a = S.aplicatii().filter(function (x) { return x.app === p.app; })[0], c = Antrenor.candE(p.t);
+      return { rang: 1, text: (a ? a.e : p.app) + ': ' + c + ' ai test' + (p.n ? ' la „' + p.n + '”' : '') + '.', buton: '📅 Deschide aplicația', mergi: function () { location.href = p.app + '/'; } };
+    });
+    return pl.concat(l.slice(0, 2).map(function (x) { return { rang: 2, text: x.a.e + ': ai ' + S.plural(x.k, 'greșeală de repetat', 'greșeli de repetat') + ' azi.', buton: '🔁 Repetă greșelile', mergi: function () { S.deschide({ app: x.a.app, reia: true }); } }; }));
   }
 });
 </script>

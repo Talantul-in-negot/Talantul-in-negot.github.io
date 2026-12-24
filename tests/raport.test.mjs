@@ -103,3 +103,36 @@ test('„Ce fac acum?” pe pagina principală: greșelile de repetat din toate 
   assert.match(p.d.querySelector('.st-corp').textContent, /Reluare · 1 din 3/);
   assert.deepEqual(p.erori, []);
 });
+
+// ---------- rezumatul săptămânii ----------
+const STAT = (e, n, ok, g = []) => ({ e, p: AZI, n, ok, s: { X: [n, ok] }, z: { [AZI]: [n, ok] }, w: { [AZI]: { X: [n, ok] } }, g });
+test('rezumatul săptămânii: butonul, textul, copierea și trimiterea', async () => {
+  const p = pagina({ ...STARE, 'stat:fizica': STAT('Fizică', 4, 3, [{ k: 'k', q: 'Cât face?', c: '5', a: '6', s: 'X', n: 1, t: Date.now(), d: 1 }]) });
+  const b = p.d.getElementById('saptamana'), box = b.nextElementSibling;
+  assert.equal(box.hidden, true); b.click();
+  assert.equal(box.hidden, false); assert.equal(b.getAttribute('aria-expanded'), 'true');
+  const t = box.querySelector('pre').textContent;
+  assert.match(t, /Fizică: 4 răspunsuri, 75% corecte/); assert.match(t, /Cât face\?/);
+  assert.doesNotMatch(t, /undefined|NaN|null/);
+  let copiat = '';
+  Object.defineProperty(p.w.navigator, 'clipboard', { value: { writeText: async x => { copiat = x; } }, configurable: true });
+  [...box.querySelectorAll('button')].find(x => x.textContent === 'Copiază').click();
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(copiat, t);
+  assert.equal([...box.querySelectorAll('button')].some(x => x.textContent === 'Trimite'), !!p.w.navigator.share); // doar unde browserul știe să trimită
+  assert.deepEqual(p.erori, []);
+});
+
+test('rezumatul apare și fără puncte (germana, interviu), dar nu pe o pagină goală', () => {
+  const p = pagina({ 'stat:germana': STAT('Germană', 2, 2) });
+  assert.ok(p.d.getElementById('saptamana')); assert.equal(p.d.getElementById('total').classList.contains('on'), true);
+  assert.equal(pagina({}).d.getElementById('saptamana'), null);
+});
+
+test('robotelul de pe pagina principală: rezumatul și testul apropiat', () => {
+  const maine = z(new Date(azi.getFullYear(), azi.getMonth(), azi.getDate() + 1));
+  const p = pagina({ 'stat:matematica': STAT('Matematică', 3, 3), 'plan:matematica': JSON.stringify({ t: maine, n: 'fracții', s: ['X'], c: AZI, p: [{ z: AZI, f: 'exerseaza', s: [0] }, { z: maine, f: 'recap', s: [0] }] }) });
+  assert.match(spune(p, 'rezumatul săptămânii').textContent, /Rezumatul săptămânii/);
+  assert.match(spune(p, 'Ce fac acum?').textContent, /Matematică: mâine ai test la „fracții”/);
+  assert.deepEqual(p.erori, []);
+});
