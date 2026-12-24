@@ -18,7 +18,7 @@ function lume(retea) {
   const self = { addEventListener: (n, f) => { asc[n] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
   const caches = { open: async () => cache, keys: async () => [...toate.keys()], delete: async n => toate.delete(n) };
   const adu = async q => { const a = typeof q === 'string' ? q : q.url; const r = await retea(a.startsWith('/') ? O + a : a); if (!r) throw new TypeError('fără rețea'); return r; };
-  Function('self', 'caches', 'fetch', 'location', 'setTimeout', COD)(self, caches, adu, { origin: O }, (f, t) => setTimeout(f, Math.min(t, 20)));
+  Function('self', 'caches', 'fetch', 'location', 'setTimeout', COD)(self, caches, adu, { origin: O }, (f, t) => setTimeout(f, t / 200));
   const cere = async (cale, mode = 'no-cors', antete = {}) => {
     let r = null; const p = []; asc.fetch({ request: { url: O + cale, method: 'GET', mode, cache: 'default', headers: new Headers(antete) }, respondWith: x => { r = x; }, waitUntil: x => p.push(x) });
     if (!r) return null; const v = await r.then(async x => ({ status: x.status, text: await x.text() }), () => 'eroare'); await Promise.all(p); return v;
@@ -40,11 +40,14 @@ test('din fiecare fișier rămâne doar ultima versiune', async () => {
   const w = lume(async a => ok(a)); await w.cere('/shared/a.js?v=1'); await w.cere('/shared/a.js?v=2'); await w.cere('/shared/b.js?v=1');
   assert.deepEqual([...w.m.keys()].map(k => k.replace(O, '')), ['/shared/a.js?v=2', '/shared/b.js?v=1']);
 });
-test('rețeaua care nu răspunde: pagina și fișierele cu aceeași versiune vin din copie, restul așteaptă', async () => {
+test('rețeaua care nu răspunde: pagina și fișierele cu aceeași versiune vin repede din copie, restul mai târziu', async () => {
   let blocat = false, gata; const w = lume(a => blocat ? new Promise(r => { gata = () => r(ok('târziu')); }) : Promise.resolve(ok('copie')));
   await w.cere('/ro/', 'navigate'); await w.cere('/ro/data.js'); blocat = true;
   const p = w.cere('/ro/', 'navigate'); await new Promise(r => setTimeout(r, 60)); gata(); assert.equal((await p).text, 'copie');
-  const d = w.cere('/ro/data.js'); await new Promise(r => setTimeout(r, 60)); gata(); assert.equal((await d).text, 'târziu');
+  const d = w.cere('/ro/data.js'); await new Promise(r => setTimeout(r, 35)); gata(); assert.equal((await d).text, 'târziu'); // încă avea răbdare
+  // aplicații cu versiuni diferite ale aceluiași fișier: copia celeilalte e mai bună decât o pagină blocată
+  blocat = false; await w.cere('/shared/a.js?v=4'); blocat = true;
+  const a = w.cere('/shared/a.js?v=3'); await new Promise(r => setTimeout(r, 90)); gata(); assert.equal((await a).text, 'copie');
 });
 test('nu se atinge de aplicațiile cu service worker propriu, de alte site-uri și de cererile parțiale', async () => {
   const w = lume(async a => ok(a));

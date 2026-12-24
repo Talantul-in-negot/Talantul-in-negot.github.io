@@ -5,10 +5,11 @@
  * au service workerul lor; pentru ele nu face nimic.
  *
  * Regula: întâi rețeaua, deci online nimeni nu primește ceva mai vechi decât fără el. Copia se folosește când rețeaua lipsește
- * sau când nu răspunde în RABDARE și copia are exact aceeași adresă (cu ?v=). La fiecare răspuns bun, copia se înlocuiește.
+ * sau când nu răspunde: după RABDARE dacă e o pagină sau copia are exact aceeași adresă (cu ?v=), după RABDARE_ALTA dacă
+ * e altă versiune ori un fișier fără ?v= (poate fi mai vechi decât pagina, dar e mai bun decât o pagină blocată). La fiecare răspuns bun, copia se înlocuiește.
  * O aplicație nouă care vrea să meargă fără internet: numele ei în APLICATII și shared/offline.v1.js în pagină.
  * Oprire de urgență: se înlocuiește fișierul cu self.addEventListener('activate', () => self.registration.unregister()). */
-const CACHE = 'aplicatii-offline-1', RABDARE = 4000, ZILE = 120, MAX_ADRESE = 200;
+const CACHE = 'aplicatii-offline-1', RABDARE = 4000, RABDARE_ALTA = 10000, ZILE = 120, MAX_ADRESE = 200;
 const APLICATII = ['romana', 'matematica', 'ro', 'mate', 'fizica', 'engleza', 'interviu', 'pian', 'shared'];
 
 const aNoastra = u => u.origin === location.origin && (u.pathname === '/' || u.pathname === '/index.html' || APLICATII.includes(u.pathname.split('/')[1]));
@@ -28,14 +29,13 @@ const LIPSA = `<!DOCTYPE html><html lang="ro"><meta charset="utf-8"><meta name="
 <h1>Nu e internet</h1><p>Pagina aceasta nu a fost încă deschisă pe aparatul tău. După ce o deschizi o dată cu internet, merge și fără.</p><p><button onclick="location.reload()">Încearcă din nou</button></p><p><a href="/">Pagina de start</a></p></html>`;
 
 async function raspunde(k, pagina, versiune, retea) {
-  const c = await caches.open(CACHE), copie = await c.match(k);
+  const c = await caches.open(CACHE), exact = await c.match(k), copie = exact || await c.match(k, { ignoreSearch: true });
   try {
-    if (!copie || !(pagina || versiune)) return await retea;
-    const r = await Promise.race([retea, new Promise(gata => setTimeout(gata, RABDARE))]);
+    if (!copie) return await retea;
+    const r = await Promise.race([retea, new Promise(gata => setTimeout(gata, exact && (pagina || versiune) ? RABDARE : RABDARE_ALTA))]);
     return r && r.status < 500 ? r : copie;
   } catch (e) { // fără rețea: orice versiune e mai bună decât nimic (și online, serverul dă mereu ultima, oricare ar fi ?v=)
-    const x = copie || await c.match(k, { ignoreSearch: true });
-    if (x) return x;
+    if (copie) return copie;
     if (pagina) return new Response(LIPSA, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     throw e;
   }
